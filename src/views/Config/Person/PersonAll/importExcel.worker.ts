@@ -9,9 +9,32 @@ interface WorkerMessage {
 
 let allData: any[] = []
 
+const ALLOWED_FIELDS = ['uid', 'name', 'department', 'identity', 'avatar'] as const
+const MAX_FIELD_LENGTH = 500
+
 function headersEqual(template: string[], actual: string[]): boolean {
     return template.length >= actual.length
       && actual.some(item => template.includes(item))
+}
+
+/**
+ * @description 只保留模板中约定的字段并统一转为字符串，
+ * 避免导入文件注入 __proto__ 等原型链字段或非预期数据结构
+ */
+function normalizeExcelData(rows: object[]): Record<string, string>[] {
+    return rows.map((row) => {
+        const person: Record<string, string> = Object.create(null)
+        for (const field of ALLOWED_FIELDS) {
+            const value = Object.prototype.hasOwnProperty.call(row, field)
+                ? (row as Record<string, unknown>)[field]
+                : ''
+            person[field] = value === null || value === undefined
+                ? ''
+                : String(value).slice(0, MAX_FIELD_LENGTH)
+        }
+
+        return { ...person }
+    })
 }
 // 接收主线程消息
 globalThis.onmessage = async (e: MessageEvent<WorkerMessage>) => {
@@ -40,7 +63,7 @@ globalThis.onmessage = async (e: MessageEvent<WorkerMessage>) => {
                 })
                 return
             }
-            allData = addOtherInfo(excelData)
+            allData = addOtherInfo(normalizeExcelData(excelData))
             globalThis.postMessage({
                 type: 'done',
                 data: allData,

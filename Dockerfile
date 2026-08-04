@@ -26,6 +26,11 @@ COPY --from=0 /usr/src/app/dist /usr/share/nginx/html/log-lottery
 RUN echo "server {\
     listen 80;\
     server_name localhost;\
+    server_tokens off;\
+    add_header X-Content-Type-Options nosniff always;\
+    add_header X-Frame-Options DENY always;\
+    add_header Referrer-Policy no-referrer always;\
+    add_header Content-Security-Policy \"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'\" always;\
     location / {\
         return 301 /log-lottery/;\
     }\

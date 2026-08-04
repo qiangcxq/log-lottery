@@ -1,5 +1,6 @@
 import type { IPersonConfig } from '@/types/storeType'
 import { rgba } from '@/utils/color'
+import { sanitizeImageUrl } from '@/utils/security'
 
 export function useElementStyle(element: any, person: IPersonConfig, index: number, patternList: number[], patternColor: string, cardColor: string, cardSize: { width: number, height: number }, textSize: number, mod: 'default' | 'lucky' | 'sphere' = 'default', type: 'add' | 'change' = 'add') {
     if (patternList.includes(index + 1) && mod === 'default') {
@@ -51,11 +52,15 @@ export function useElementStyle(element: any, person: IPersonConfig, index: numb
 
     element.children[2].style.fontSize = `${textSize * 0.5}px`
     // 设置部门和身份的默认值
-    element.children[2].innerHTML = ''
+    element.children[2].replaceChildren()
     if (person.department || person.identity) {
-        element.children[2].innerHTML = `${person.department ? person.department : ''}<br/>${person.identity ? person.identity : ''}`
+        element.children[2].append(
+            document.createTextNode(person.department ?? ''),
+            document.createElement('br'),
+            document.createTextNode(person.identity ?? ''),
+        )
     }
-    element.children[3].src = person.avatar
+    element.children[3].src = sanitizeImageUrl(person.avatar)
     return element
 }
 
