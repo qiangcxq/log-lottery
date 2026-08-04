@@ -159,6 +159,12 @@ export default defineConfig(({ mode }) => {
             // include: ['**/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
             // passWithNoTests: true,
             testTimeout: 10000,
+            coverage: {
+                provider: 'v8',
+                reporter: ['text', 'html'],
+                include: ['src/**/*.ts'],
+                exclude: ['src/**/*.d.ts', 'src/locales/**', 'src/types/**'],
+            },
             transformMode: {
                 web: [/\.[jt]sx$/],
             },
