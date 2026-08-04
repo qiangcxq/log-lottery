@@ -3,6 +3,7 @@ import { useElementSize } from '@vueuse/core'
 import localforage from 'localforage'
 import Sparticles from 'sparticles'
 import { onMounted, onUnmounted, ref } from 'vue'
+import { reportError } from '@/utils/error'
 
 const props = defineProps({
     homeBackground: {
@@ -40,6 +41,9 @@ async function getImageStoreItem(item: any): Promise<string> {
     if (item.url === 'Storage') {
         const key = item.id
         const imageData = await imageDbStore.getItem(key) as any
+        if (!imageData?.data) {
+            throw new Error(`Background image ${key} is missing in local storage`)
+        }
         image = URL.createObjectURL(imageData.data)
     }
     else {
@@ -51,6 +55,9 @@ async function getImageStoreItem(item: any): Promise<string> {
 onMounted(() => {
     getImageStoreItem(props.homeBackground).then((image) => {
         imgUrl.value = image
+    }).catch((error) => {
+        reportError('StarsBackground:getImageStoreItem', error)
+        imgUrl.value = ''
     })
     addSparticles(starRef.value, width.value, height.value)
     listenWindowSize()

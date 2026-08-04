@@ -4,6 +4,7 @@ import { defineStore } from 'pinia'
 import { v4 as uuidv4 } from 'uuid'
 import { computed, ref, toRaw } from 'vue'
 import { IndexDb } from '@/utils/dexie'
+import { reportOnError } from '@/utils/error'
 import { defaultPersonList } from './data'
 import { usePrizeConfig } from './prizeConfig'
 
@@ -16,12 +17,19 @@ export const usePersonConfig = defineStore('person', () => {
         allPersonList: [] as IPersonConfig[],
         alreadyPersonList: [] as IPersonConfig[],
     })
-    personDb.getDataSortedByDateTime('allPersonList', 'createTime').then((data) => {
+    /**
+     * @description 持久化失败时输出带上下文的错误，避免静默丢数据
+     */
+    function persist(action: string, result: PromiseLike<unknown>) {
+        reportOnError(`personConfig:${action}`, result)
+    }
+
+    persist('getDataSortedByDateTime', personDb.getDataSortedByDateTime('allPersonList', 'createTime').then((data) => {
         personConfig.value.allPersonList = data
-    })
-    personDb.getAllData('alreadyPersonList').then((data) => {
+    }))
+    persist('getAllData', personDb.getAllData('alreadyPersonList').then((data) => {
         personConfig.value.alreadyPersonList = data
-    })
+    }))
 
     // NOTE: getter
     // 获取全部配置
@@ -59,7 +67,7 @@ export const usePersonConfig = defineStore('person', () => {
         personList.forEach((item: IPersonConfig) => {
             personConfig.value.allPersonList.push(item)
         })
-        personDb.setAllData('allPersonList', personList)
+        persist('setAllData', personDb.setAllData('allPersonList', personList))
     }
     // 添加数据
     function addOnePerson(person: IPersonConfig[]) {
@@ -72,7 +80,7 @@ export const usePersonConfig = defineStore('person', () => {
         }
         person.forEach((item: IPersonConfig) => {
             personConfig.value.allPersonList.push(item)
-            personDb.setData('allPersonList', item)
+            persist('setData', personDb.setData('allPersonList', item))
         })
     }
     // 添加已中奖人员
@@ -94,8 +102,8 @@ export const usePersonConfig = defineStore('person', () => {
                 return item
             })
             personConfig.value.alreadyPersonList.push(person)
-            personDb.updateData('allPersonList', toRaw(person))
-            personDb.setData('alreadyPersonList', toRaw(person))
+            persist('updateData', personDb.updateData('allPersonList', toRaw(person)))
+            persist('setData', personDb.setData('alreadyPersonList', toRaw(person)))
         })
     }
     // 从已中奖移动到未中奖
@@ -110,7 +118,7 @@ export const usePersonConfig = defineStore('person', () => {
                 personConfig.value.allPersonList[i].prizeName = []
                 personConfig.value.allPersonList[i].prizeTime = []
                 personConfig.value.allPersonList[i].prizeId = []
-                personDb.updateData('allPersonList', toRaw(personConfig.value.allPersonList[i]))
+                persist('updateData', personDb.updateData('allPersonList', toRaw(personConfig.value.allPersonList[i])))
                 break
             }
         }
@@ -120,7 +128,7 @@ export const usePersonConfig = defineStore('person', () => {
                 item.id !== person.id,
             )
         }
-        personDb.deleteData('alreadyPersonList', person)
+        persist('deleteData', personDb.deleteData('alreadyPersonList', person))
     }
     // 删除指定人员
     function deletePerson(person: IPersonConfig) {
@@ -129,24 +137,24 @@ export const usePersonConfig = defineStore('person', () => {
             const alreadyPersonListRaw = toRaw(personConfig.value.alreadyPersonList)
             personConfig.value.allPersonList = allPersonListRaw.filter((item: IPersonConfig) => item.id !== person.id)
             personConfig.value.alreadyPersonList = alreadyPersonListRaw.filter((item: IPersonConfig) => item.id !== person.id)
-            personDb.deleteData('allPersonList', person)
-            personDb.deleteData('alreadyPersonList', person)
+            persist('deleteData', personDb.deleteData('allPersonList', person))
+            persist('deleteData', personDb.deleteData('alreadyPersonList', person))
         }
     }
     // 删除所有人员
     function deleteAllPerson() {
         personConfig.value.allPersonList = []
         personConfig.value.alreadyPersonList = []
-        personDb.deleteAll('allPersonList')
-        personDb.deleteAll('alreadyPersonList')
+        persist('deleteAll', personDb.deleteAll('allPersonList'))
+        persist('deleteAll', personDb.deleteAll('alreadyPersonList'))
     }
 
     // 删除所有人员
     function resetPerson() {
         personConfig.value.allPersonList = []
         personConfig.value.alreadyPersonList = []
-        personDb.deleteAll('allPersonList')
-        personDb.deleteAll('alreadyPersonList')
+        persist('deleteAll', personDb.deleteAll('allPersonList'))
+        persist('deleteAll', personDb.deleteAll('alreadyPersonList'))
     }
     // 重置已中奖人员
     function resetAlreadyPerson() {
@@ -159,9 +167,9 @@ export const usePersonConfig = defineStore('person', () => {
         })
         personConfig.value.alreadyPersonList = []
         const allPersonListRaw = toRaw(personConfig.value.allPersonList)
-        personDb.deleteAll('allPersonList')
-        personDb.setAllData('allPersonList', allPersonListRaw)
-        personDb.deleteAll('alreadyPersonList')
+        persist('deleteAll', personDb.deleteAll('allPersonList'))
+        persist('setAllData', personDb.setAllData('allPersonList', allPersonListRaw))
+        persist('deleteAll', personDb.deleteAll('alreadyPersonList'))
     }
     function setDefaultPersonList() {
         personConfig.value.allPersonList = defaultPersonList.map((item: any) => {
@@ -169,8 +177,8 @@ export const usePersonConfig = defineStore('person', () => {
             return item
         })
         personConfig.value.alreadyPersonList = []
-        personDb.setAllData('allPersonList', defaultPersonList)
-        personDb.deleteAll('alreadyPersonList')
+        persist('setAllData', personDb.setAllData('allPersonList', defaultPersonList))
+        persist('deleteAll', personDb.deleteAll('alreadyPersonList'))
     }
     // 重置所有配置
     function reset() {
@@ -178,8 +186,8 @@ export const usePersonConfig = defineStore('person', () => {
             allPersonList: [] as IPersonConfig[],
             alreadyPersonList: [] as IPersonConfig[],
         }
-        personDb.deleteAll('allPersonList')
-        personDb.deleteAll('alreadyPersonList')
+        persist('deleteAll', personDb.deleteAll('allPersonList'))
+        persist('deleteAll', personDb.deleteAll('alreadyPersonList'))
     }
     return {
         personConfig,

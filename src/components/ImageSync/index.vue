@@ -3,6 +3,7 @@ import type { IFileData } from '../FileUpload/type'
 import type { IImage } from '@/types/storeType'
 import localforage from 'localforage'
 import { onMounted, ref } from 'vue'
+import { reportError } from '@/utils/error'
 
 interface IProps {
     imgItem: IImage
@@ -19,7 +20,10 @@ async function getImageStoreItem(item: IImage): Promise<string> {
     if (item.url === 'Storage') {
         const key = item.id
         const imageData = await imageDbStore.getItem<IFileData>(key)
-        image = URL.createObjectURL(imageData?.data as Blob)
+        if (!imageData?.data) {
+            throw new Error(`Image ${key} is missing in local storage`)
+        }
+        image = URL.createObjectURL(imageData.data as Blob)
     }
     else {
         image = item.url as string
@@ -29,7 +33,13 @@ async function getImageStoreItem(item: IImage): Promise<string> {
 }
 
 onMounted(async () => {
-    imgUrl.value = await getImageStoreItem(props.imgItem)
+    try {
+        imgUrl.value = await getImageStoreItem(props.imgItem)
+    }
+    catch (error) {
+        reportError('ImageSync:getImageStoreItem', error)
+        imgUrl.value = ''
+    }
 })
 </script>
 

@@ -18,34 +18,52 @@ globalThis.onmessage = async (e: MessageEvent<WorkerMessage>) => {
     switch (e.data.type) {
         case 'start':
         {
-            const fileData = e.data.data
-            const templateData = e.data.templateData
+            try {
+                const fileData = e.data.data
+                const templateData = e.data.templateData
 
-            const workBook = XLSX.read(fileData, { type: 'binary', cellDates: true })
-            const workSheet = workBook.Sheets[workBook.SheetNames[0]]
-            const excelData: object[] = XLSX.utils.sheet_to_json(workSheet)
+                const workBook = XLSX.read(fileData, { type: 'binary', cellDates: true })
+                const workSheet = workBook.Sheets[workBook.SheetNames[0]]
+                const excelData: object[] = workSheet ? XLSX.utils.sheet_to_json(workSheet) : []
 
-            const templateWorkBook = XLSX.read(templateData, { type: 'array', cellDates: true })
-            const templateWorkSheet = templateWorkBook.Sheets[templateWorkBook.SheetNames[0]]
-            const templateExcelData: object[] = XLSX.utils.sheet_to_json(templateWorkSheet)
+                const templateWorkBook = XLSX.read(templateData, { type: 'array', cellDates: true })
+                const templateWorkSheet = templateWorkBook.Sheets[templateWorkBook.SheetNames[0]]
+                const templateExcelData: object[] = XLSX.utils.sheet_to_json(templateWorkSheet)
 
-            const templateHeader = Object.keys(templateExcelData[0])
-            const header = Object.keys(excelData[0])
+                if (excelData.length <= 0) {
+                    globalThis.postMessage({
+                        type: 'error',
+                        data: null,
+                        message: 'empty file',
+                    })
+                    return
+                }
 
-            if (!headersEqual(templateHeader, header)) {
+                const templateHeader = Object.keys(templateExcelData[0])
+                const header = Object.keys(excelData[0])
+
+                if (!headersEqual(templateHeader, header)) {
+                    globalThis.postMessage({
+                        type: 'error',
+                        data: null,
+                        message: 'not right template',
+                    })
+                    return
+                }
+                allData = addOtherInfo(excelData)
+                globalThis.postMessage({
+                    type: 'done',
+                    data: allData,
+                    message: '读取完成',
+                })
+            }
+            catch (error) {
                 globalThis.postMessage({
                     type: 'error',
                     data: null,
-                    message: 'not right template',
+                    message: error instanceof Error ? error.message : String(error),
                 })
-                return
             }
-            allData = addOtherInfo(excelData)
-            globalThis.postMessage({
-                type: 'done',
-                data: allData,
-                message: '读取完成',
-            })
             break
         }
         default:
