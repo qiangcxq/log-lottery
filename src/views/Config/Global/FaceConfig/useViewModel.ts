@@ -4,6 +4,7 @@ import { z as zod } from 'zod'
 import i18n, { languageList } from '@/locales/i18n'
 import useStore from '@/store'
 import { themeChange } from '@/utils'
+import { downloadJsonData } from '@/utils/file'
 import { clearAllDbStore } from '@/utils/localforage'
 
 export function useViewModel() {
@@ -116,18 +117,7 @@ export function useViewModel() {
     }
 
     function exportAllConfigData() {
-        // const globalConfigData = globalConfig.getGlobalConfig()
-        // console.log(globalConfigData.value)
-        // const globalConfigData = globalConfig.getGlobalConfig()
-        const dataStr = JSON.stringify(globalConfigData.value, null, 2)
-        const dataUri = `data:application/json;charset=utf-8,${encodeURIComponent(dataStr)}`
-
-        const exportFileDefaultName = 'global-config.json'
-
-        const linkElement = document.createElement('a')
-        linkElement.setAttribute('href', dataUri)
-        linkElement.setAttribute('download', exportFileDefaultName)
-        linkElement.click()
+        downloadJsonData(globalConfigData.value, 'global-config.json')
     }
     function importAllConfigData(data: any) {
         globalConfig.setGlobalConfig(data)

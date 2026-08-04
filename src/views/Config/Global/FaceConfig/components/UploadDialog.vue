@@ -1,42 +1,27 @@
 <script setup lang='ts'>
-import type { IFileData } from '@/components/FileUpload/type'
-import { ref, watch } from 'vue'
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useToast } from 'vue-toast-notification'
 import CustomDialog from '@/components/Dialog/index.vue'
 import FileUpload from '@/components/FileUpload/index.vue'
+import { useUploadDialog } from '@/hooks/useUploadDialog'
+import { notify } from '@/utils/toast'
 
 interface Props {
     importAllConfigData: (data: any) => void
 }
 
 const props = defineProps<Props>()
-const toast = useToast()
 const limitType = ref('application/json')
 const visible = defineModel('visible', {
     type: Boolean,
     required: true,
 })
-const jsonFileData = ref<IFileData | null>(null)
 const { t } = useI18n()
-const uploadDialogRef = ref()
-
-async function uploadFile(fileData: IFileData | null) {
-    if (!fileData) {
-        jsonFileData.value = null
-        return
-    }
-    const isJson = /application\/json/.test(fileData?.type || '')
-    if (!isJson) {
-        toast.open({
-            message: t('error.notJsonFile'),
-            type: 'error',
-            position: 'top-right',
-        })
-        return
-    }
-    jsonFileData.value = fileData
-}
+const { uploadDialogRef, fileData: jsonFileData, uploadFile } = useUploadDialog({
+    visible,
+    acceptType: /application\/json/,
+    onInvalidType: () => notify.error(t('error.notJsonFile')),
+})
 
 function submitUpload() {
     if (jsonFileData.value) {
@@ -45,11 +30,6 @@ function submitUpload() {
         props.importAllConfigData(jsonData)
     }
 }
-watch(visible, (newVal) => {
-    if (newVal) {
-        uploadDialogRef.value.showDialog()
-    }
-})
 </script>
 
 <template>

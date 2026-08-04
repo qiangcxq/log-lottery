@@ -1,21 +1,18 @@
 <script setup lang='ts'>
 import type { IImage } from '@/types/storeType'
-import localforage from 'localforage'
 import { storeToRefs } from 'pinia'
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ImageSync from '@/components/ImageSync/index.vue'
 import PageHeader from '@/components/PageHeader/index.vue'
 import useStore from '@/store'
+import { imageDbStore } from '@/utils/localforage'
 import UploadDialog from './components/UploadDialog.vue'
 
 const { t } = useI18n()
 const globalConfig = useStore().globalConfig
 const { getImageList: localImageList } = storeToRefs(globalConfig)
 const imgUploadToast = ref(0) // 0是不显示，1是成功，2是失败,3是不是图片
-const imageDbStore = localforage.createInstance({
-    name: 'imgStore',
-})
 
 const uploadVisible = ref(false)
 

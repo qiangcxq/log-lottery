@@ -1,17 +1,14 @@
 <script setup lang='ts'>
 import type { IMusic } from '@/types/storeType'
-import localforage from 'localforage'
 import { storeToRefs } from 'pinia'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/components/PageHeader/index.vue'
 import useStore from '@/store'
+import { audioDbStore } from '@/utils/localforage'
 import UploadDialog from './components/UploadDialog.vue'
 
 const { t } = useI18n()
-const audioDbStore = localforage.createInstance({
-    name: 'audioStore',
-})
 const globalConfig = useStore().globalConfig
 
 const { getMusicList: localMusicList } = storeToRefs(globalConfig)
