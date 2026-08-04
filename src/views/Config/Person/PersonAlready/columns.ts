@@ -1,5 +1,6 @@
 import type { IPersonConfig } from '@/types/storeType'
 import i18n from '@/locales/i18n'
+import { escapeHtml, sanitizeImageUrl } from '@/utils/security'
 
 interface IColumnsProps {
     showPrizeTime?: boolean
@@ -21,7 +22,9 @@ export function tableColumns(props: IColumnsProps) {
             label: i18n.global.t('data.avatar'),
             props: 'avatar',
             formatValue(row: any) {
-                return row.avatar ? `<img src="${row.avatar}" alt="avatar" style="width: 50px; height: 50px;"/>` : '-'
+                const avatar = sanitizeImageUrl(row.avatar)
+
+                return avatar ? `<img src="${escapeHtml(avatar)}" alt="avatar" style="width: 50px; height: 50px;"/>` : '-'
             },
         },
         {

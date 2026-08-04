@@ -14,6 +14,7 @@ import i18n from '@/locales/i18n'
 import useStore from '@/store'
 import { selectCard } from '@/utils'
 import { rgba } from '@/utils/color'
+import { sanitizeImageUrl } from '@/utils/security'
 import { LotteryStatus } from './type'
 import { confettiFire, createSphereVertices, createTableVertices, getRandomElements, initTableData } from './utils'
 
@@ -120,7 +121,11 @@ export function useViewModel() {
 
             const detail = document.createElement('div')
             detail.className = 'card-detail'
-            detail.innerHTML = `${tableData.value[i].department}<br/>${tableData.value[i].identity}`
+            detail.append(
+                document.createTextNode(tableData.value[i].department ?? ''),
+                document.createElement('br'),
+                document.createTextNode(tableData.value[i].identity ?? ''),
+            )
             if (isShowAvatar.value)
                 detail.style.display = 'none'
             element.appendChild(detail)
@@ -128,7 +133,7 @@ export function useViewModel() {
             if (isShowAvatar.value) {
                 const avatar = document.createElement('img')
                 avatar.className = 'card-avatar'
-                avatar.src = tableData.value[i].avatar
+                avatar.src = sanitizeImageUrl(tableData.value[i].avatar)
                 avatar.alt = 'avatar'
                 avatar.style.width = '140px'
                 avatar.style.height = '140px'
