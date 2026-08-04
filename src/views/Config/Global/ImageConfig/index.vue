@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import ImageSync from '@/components/ImageSync/index.vue'
 import PageHeader from '@/components/PageHeader/index.vue'
 import useStore from '@/store'
+import { reportOnError } from '@/utils/error'
 import UploadDialog from './components/UploadDialog.vue'
 
 const { t } = useI18n()
@@ -21,9 +22,7 @@ const uploadVisible = ref(false)
 
 function removeImage(item: IImage) {
     if (item.url === 'Storage') {
-        imageDbStore.removeItem(item.id).then(() => {
-            globalConfig.removeImage(item.id)
-        })
+        reportOnError('ImageConfig:removeImage', imageDbStore.removeItem(item.id))
     }
     globalConfig.removeImage(item.id)
 }

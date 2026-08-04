@@ -16,7 +16,6 @@ async function clearAudioDbStore() {
     await audioDbStore.clear()
 }
 
-export function clearAllDbStore() {
-    clearImageDbStore()
-    clearAudioDbStore()
+export async function clearAllDbStore() {
+    await Promise.all([clearImageDbStore(), clearAudioDbStore()])
 }

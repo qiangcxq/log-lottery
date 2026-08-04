@@ -8,6 +8,7 @@ import { useToast } from 'vue-toast-notification'
 import CustomDialog from '@/components/Dialog/index.vue'
 import FileUpload from '@/components/FileUpload/index.vue'
 import useStore from '@/store'
+import { reportError } from '@/utils/error'
 
 const { t } = useI18n()
 const toast = useToast()
@@ -53,7 +54,7 @@ async function uploadFile(fileData: IFileData | null) {
 async function getAudioDbStore() {
     const keys = await audioDbStore.keys()
     if (keys.length > 0) {
-        audioDbStore.iterate((value: { fileName: string, data: Blob }, key: string) => {
+        await audioDbStore.iterate((value: { fileName: string, data: Blob }, key: string) => {
             globalConfig.addMusic({
                 id: key,
                 name: value.fileName,
@@ -70,15 +71,16 @@ function submitUpload() {
             data,
             fileName,
         })
-            .then(() => {
+            .then(async () => {
+                await getAudioDbStore()
                 toast.open({
                     message: t('error.uploadSuccess'),
                     type: 'success',
                     position: 'top-right',
                 })
-                getAudioDbStore()
             })
-            .catch(() => {
+            .catch((error) => {
+                reportError('MusicConfig:submitUpload', error)
                 toast.open({
                     message: t('error.uploadFail'),
                     type: 'error',

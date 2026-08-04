@@ -2,6 +2,9 @@
 import type { IFileData } from './type'
 import { ListMusic, Upload, X } from 'lucide-vue-next'
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useToast } from 'vue-toast-notification'
+import { reportError } from '@/utils/error'
 import { getBlobObjectUrl, readFileAsJsonData, readFileDataAsBlob } from '@/utils/file'
 
 const props = defineProps<{
@@ -12,24 +15,42 @@ const props = defineProps<{
 const emits = defineEmits<{
     uploadFile: [fileData: IFileData | null]
 }>()
+const { t } = useI18n()
+const toast = useToast()
 const originFileName = ref<string | null>(null)
 const fileData = ref<IFileData | null>(null)
 
 async function handleFileChange(e: Event) {
-    const file = ((e.target as HTMLInputElement).files as FileList)[0]
-    const type = file.type
-    if (props.mode === 'json') {
-        const fileRes = await readFileAsJsonData(file)
-        const jsonData = JSON.parse(fileRes)
-        fileData.value = { data: jsonData, fileName: file.name, type }
-        originFileName.value = file.name
-        emits('uploadFile', fileData.value)
+    const input = e.target as HTMLInputElement
+    const file = input.files?.[0]
+    if (!file) {
         return
     }
-    const { data: blobData, fileName } = await readFileDataAsBlob(file)
-    fileData.value = { data: blobData, fileName, type }
-    originFileName.value = fileName
-    emits('uploadFile', fileData.value)
+    const type = file.type
+    try {
+        if (props.mode === 'json') {
+            const fileRes = await readFileAsJsonData(file)
+            const jsonData = JSON.parse(fileRes)
+            fileData.value = { data: jsonData, fileName: file.name, type }
+            originFileName.value = file.name
+            emits('uploadFile', fileData.value)
+            return
+        }
+        const { data: blobData, fileName } = await readFileDataAsBlob(file)
+        fileData.value = { data: blobData, fileName, type }
+        originFileName.value = fileName
+        emits('uploadFile', fileData.value)
+    }
+    catch (error) {
+        reportError('FileUpload:handleFileChange', error)
+        input.value = ''
+        removeFile()
+        toast.open({
+            message: props.mode === 'json' ? t('error.notJsonFile') : t('error.readFileFail'),
+            type: 'error',
+            position: 'top-right',
+        })
+    }
 }
 function removeFile() {
     fileData.value = null

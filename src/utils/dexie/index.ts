@@ -24,7 +24,7 @@ class IndexDb {
     }
 
     setAllData(tableName: string, data: DbData[]) {
-        this.dbStore[tableName].bulkAdd(data)
+        return this.dbStore[tableName].bulkAdd(data)
     }
 
     /**
@@ -38,12 +38,13 @@ class IndexDb {
         if (!data.type) {
             data.type = 'info'
         }
-        this.dbStore[tableName].add(data)
+
+        return this.dbStore[tableName].add(data)
     }
 
     // 更新单条数据
     updateData(tableName: string, data: Partial<DbData>) {
-        this.dbStore[tableName].update(data.id, data)
+        return this.dbStore[tableName].update(data.id, data)
     }
 
     /**
@@ -59,7 +60,7 @@ class IndexDb {
      * @description 删除单条数据
      */
     deleteData(tableName: string, data: Partial<DbData>) {
-        this.dbStore[tableName].delete(data.id)
+        return this.dbStore[tableName].delete(data.id)
     }
 
     /**

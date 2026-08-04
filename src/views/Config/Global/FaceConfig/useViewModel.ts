@@ -1,13 +1,16 @@
 import { storeToRefs } from 'pinia'
 import { onMounted, ref, watch } from 'vue'
+import { useToast } from 'vue-toast-notification'
 import { z as zod } from 'zod'
 import i18n, { languageList } from '@/locales/i18n'
 import useStore from '@/store'
 import { themeChange } from '@/utils'
+import { reportError } from '@/utils/error'
 import { clearAllDbStore } from '@/utils/localforage'
 
 export function useViewModel() {
     type ValidatePayload = zod.infer<typeof schema>
+    const toast = useToast()
     const globalConfig = useStore().globalConfig
     const personConfig = useStore().personConfig
     const prizeConfig = useStore().prizeConfig
@@ -105,12 +108,17 @@ export function useViewModel() {
         globalConfig.resetPatternList()
     }
 
-    function resetData() {
+    async function resetData() {
         globalConfig.reset()
         personConfig.reset()
         prizeConfig.resetDefault()
         //   删除所有indexDb
-        clearAllDbStore()
+        try {
+            await clearAllDbStore()
+        }
+        catch (error) {
+            reportError('FaceConfig:resetData', error)
+        }
         // 刷新页面
         window.location.reload()
     }
@@ -130,6 +138,15 @@ export function useViewModel() {
         linkElement.click()
     }
     function importAllConfigData(data: any) {
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+            reportError('FaceConfig:importAllConfigData', new Error('config file is not a valid object'))
+            toast.open({
+                message: i18n.global.t('error.importFail'),
+                type: 'error',
+                position: 'top-right',
+            })
+            return
+        }
         globalConfig.setGlobalConfig(data)
         window.location.reload()
     }
@@ -142,7 +159,11 @@ export function useViewModel() {
                 globalConfig.setRowCount(res.rowCount)
             }
         }).catch((err) => {
-            formErr.value.rowCount = err.issues[0].message
+            if (err instanceof zod.ZodError) {
+                formErr.value.rowCount = err.issues[0].message
+                return
+            }
+            reportError('FaceConfig:rowCountValidate', err)
         })
     })
 

@@ -6,6 +6,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/components/PageHeader/index.vue'
 import useStore from '@/store'
+import { reportOnError } from '@/utils/error'
 import UploadDialog from './components/UploadDialog.vue'
 
 const { t } = useI18n()
@@ -23,18 +24,16 @@ async function play(item: IMusic) {
 
 function deleteMusic(item: IMusic) {
     globalConfig.removeMusic(item.id)
-    audioDbStore.removeItem(item.name)
-    // setTimeout(()=>{
-    //     localMusicListValue.value=localMusicList
-    // },100)
+    // 上传时以id作为存储key
+    reportOnError('MusicConfig:deleteMusic', audioDbStore.removeItem(item.id))
 }
 function resetMusic() {
     globalConfig.resetMusicList()
-    audioDbStore.clear()
+    reportOnError('MusicConfig:resetMusic', audioDbStore.clear())
 }
 function deleteAll() {
     globalConfig.clearMusicList()
-    audioDbStore.clear()
+    reportOnError('MusicConfig:deleteAll', audioDbStore.clear())
 }
 </script>
 

@@ -10,6 +10,7 @@ import { loadingKey } from '@/components/Loading'
 import i18n from '@/locales/i18n'
 import useStore from '@/store'
 import { addOtherInfo } from '@/utils'
+import { reportError } from '@/utils/error'
 import { readFileBinary, readLocalFileAsArraybuffer } from '@/utils/file'
 import { tableColumns } from './columns'
 import ImportExcelWorker from './importExcel.worker?worker'
@@ -53,14 +54,33 @@ export function useViewModel({ exportInputFileRef }: { exportInputFileRef: Ref<H
     /// 开始导入
     async function startWorker(data: string) {
         loading?.show()
-        getExcelTemplateContent()
         sendWorkerMessage({ type: 'start', data, templateData: await getExcelTemplateContent() })
+    }
+    function showImportError(error: unknown) {
+        reportError('PersonAll:import', error)
+        loading?.hide()
+        toast.open({
+            message: t('error.importFail'),
+            type: 'error',
+            position: 'top-right',
+        })
+        clearFileInput()
     }
     /**
      * 获取用户数据
      */
     async function handleFileChange(e: Event) {
+        const file = (e.target as HTMLInputElement).files?.[0]
+        if (!file) {
+            return
+        }
         if (worker) {
+            worker.onerror = (event) => {
+                showImportError(event.message || 'import worker error')
+            }
+            worker.onmessageerror = () => {
+                showImportError('import worker message could not be deserialized')
+            }
             worker.onmessage = (e) => {
                 if (e.data.type === 'done') {
                     personConfig.resetPerson()
@@ -74,27 +94,35 @@ export function useViewModel({ exportInputFileRef }: { exportInputFileRef: Ref<H
                     // 导入成功后清空file input
                     clearFileInput()
                 }
-                if (e.data.type === 'error') {
+                if (e.data.type === 'error' || e.data.type === 'fail') {
+                    reportError('PersonAll:import', e.data.message)
                     if (e.data.message === 'not right template') {
                         toast.open({
                             message: t('error.excelFileError'),
                             type: 'error',
                             position: 'top-right',
                         })
+                        loading?.hide()
+                        clearFileInput()
                         return
                     }
                     toast.open({
-                        message: e.data.message || t('error.importFail'),
+                        message: e.data.message === 'empty file' ? t('error.excelFileEmpty') : t('error.importFail'),
                         type: 'error',
                         position: 'top-right',
                     })
-                    // toast.warning(e.data.message || '导入错误')
+                    clearFileInput()
                 }
                 loading?.hide()
             }
         }
-        const dataBinary = await readFileBinary(((e.target as HTMLInputElement).files as FileList)[0]!)
-        startWorker(dataBinary)
+        try {
+            const dataBinary = await readFileBinary(file)
+            await startWorker(dataBinary)
+        }
+        catch (error) {
+            showImportError(error)
+        }
     }
     // 清空file input
     function clearFileInput() {
@@ -107,7 +135,12 @@ export function useViewModel({ exportInputFileRef }: { exportInputFileRef: Ref<H
         const templateFileName = i18n.global.t('data.xlsxName')
         const fileUrl = `${baseUrl}${templateFileName}`
         fetch(fileUrl)
-            .then(res => res.blob())
+            .then((res) => {
+                if (!res.ok) {
+                    throw new Error(`Failed to download ${fileUrl}: ${res.status} ${res.statusText}`)
+                }
+                return res.blob()
+            })
             .then((blob) => {
                 const url = window.URL.createObjectURL(blob)
                 const a = document.createElement('a')
@@ -117,6 +150,14 @@ export function useViewModel({ exportInputFileRef }: { exportInputFileRef: Ref<H
                 toast.open({
                     message: t('error.downloadSuccess'),
                     type: 'success',
+                    position: 'top-right',
+                })
+            })
+            .catch((error) => {
+                reportError('PersonAll:downloadTemplate', error)
+                toast.open({
+                    message: t('error.downloadFail'),
+                    type: 'error',
                     position: 'top-right',
                 })
             })
@@ -156,10 +197,20 @@ export function useViewModel({ exportInputFileRef }: { exportInputFileRef: Ref<H
         data = JSON.parse(dataString)
 
         if (data.length > 0) {
-            const dataBinary = XLSX.utils.json_to_sheet(data)
-            const dataBinaryBinary = XLSX.utils.book_new()
-            XLSX.utils.book_append_sheet(dataBinaryBinary, dataBinary, 'Sheet1')
-            XLSX.writeFile(dataBinaryBinary, 'data.xlsx')
+            try {
+                const dataBinary = XLSX.utils.json_to_sheet(data)
+                const dataBinaryBinary = XLSX.utils.book_new()
+                XLSX.utils.book_append_sheet(dataBinaryBinary, dataBinary, 'Sheet1')
+                XLSX.writeFile(dataBinaryBinary, 'data.xlsx')
+            }
+            catch (error) {
+                reportError('PersonAll:exportData', error)
+                toast.open({
+                    message: t('error.exportFail'),
+                    type: 'error',
+                    position: 'top-right',
+                })
+            }
         }
     }
 

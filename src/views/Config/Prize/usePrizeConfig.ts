@@ -6,6 +6,7 @@ import { onMounted, ref, watch } from 'vue'
 import { useToast } from 'vue-toast-notification'
 import i18n from '@/locales/i18n'
 import useStore from '@/store'
+import { reportOnError } from '@/utils/error'
 
 export function usePrizeConfig() {
     const toast = useToast()
@@ -69,7 +70,7 @@ export function usePrizeConfig() {
     async function getImageDbStore() {
         const keys = await imageDbStore.keys()
         if (keys.length > 0) {
-            imageDbStore.iterate((value, key) => {
+            await imageDbStore.iterate((value, key) => {
                 imgList.value.push({
                     key,
                     value,
@@ -117,7 +118,7 @@ export function usePrizeConfig() {
         toast.success(i18n.global.t('error.success'))
     }
     onMounted(() => {
-        getImageDbStore()
+        reportOnError('PrizeConfig:getImageDbStore', getImageDbStore())
     })
     watch(() => prizeList.value, (val: IPrizeConfig[]) => {
         prizeConfig.setPrizeConfig(val)

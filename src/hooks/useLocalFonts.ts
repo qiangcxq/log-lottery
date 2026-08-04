@@ -1,4 +1,5 @@
 import { onMounted, ref } from 'vue'
+import { reportError } from '@/utils/error'
 
 export function useLocalFonts() {
     const fonts = ref<Map<string, { name: string, value: string }[]>>(new Map())
@@ -28,9 +29,16 @@ export function useLocalFonts() {
         if (!window.queryLocalFonts) {
             return
         }
-        const list = await window.queryLocalFonts()
-        const res = formatFonts(list)
-        fonts.value = res
+        try {
+            const list = await window.queryLocalFonts()
+            fonts.value = formatFonts(list)
+        }
+        catch (error) {
+            // 用户拒绝授权或浏览器不支持时，保持字体列表为空并禁用选择
+            reportError('useLocalFonts:getFonts', error)
+            fonts.value = new Map()
+            disabled.value = true
+        }
     }
 
     onMounted(() => {
