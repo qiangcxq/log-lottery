@@ -1,17 +1,14 @@
 import type { IPrizeConfig } from '@/types/storeType'
-import localforage from 'localforage'
 import { cloneDeep } from 'lodash-es'
 import { storeToRefs } from 'pinia'
 import { onMounted, ref, watch } from 'vue'
 import { useToast } from 'vue-toast-notification'
 import i18n from '@/locales/i18n'
 import useStore from '@/store'
+import { imageDbStore, iterateStore } from '@/utils/localforage'
 
 export function usePrizeConfig() {
     const toast = useToast()
-    const imageDbStore = localforage.createInstance({
-        name: 'imgStore',
-    })
     const prizeConfig = useStore().prizeConfig
     const globalConfig = useStore().globalConfig
     const { getPrizeConfig: localPrizeList, getCurrentPrize: currentPrize } = storeToRefs(prizeConfig)
@@ -66,16 +63,13 @@ export function usePrizeConfig() {
         selectedPrize.value = null
     }
 
-    async function getImageDbStore() {
-        const keys = await imageDbStore.keys()
-        if (keys.length > 0) {
-            imageDbStore.iterate((value, key) => {
-                imgList.value.push({
-                    key,
-                    value,
-                })
+    function getImageDbStore() {
+        iterateStore(imageDbStore, (value, key) => {
+            imgList.value.push({
+                key,
+                value,
             })
-        }
+        })
     }
 
     function delItem(item: IPrizeConfig) {

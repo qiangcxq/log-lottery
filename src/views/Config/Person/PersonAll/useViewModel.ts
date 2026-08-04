@@ -4,13 +4,13 @@ import { storeToRefs } from 'pinia'
 import { v4 as uuidv4 } from 'uuid'
 import { inject, ref, toRaw } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useToast } from 'vue-toast-notification'
 import * as XLSX from 'xlsx'
 import { loadingKey } from '@/components/Loading'
 import i18n from '@/locales/i18n'
 import useStore from '@/store'
 import { addOtherInfo } from '@/utils'
-import { readFileBinary, readLocalFileAsArraybuffer } from '@/utils/file'
+import { downloadRemoteFile, readFileBinary, readLocalFileAsArraybuffer } from '@/utils/file'
+import { notify } from '@/utils/toast'
 import { tableColumns } from './columns'
 import ImportExcelWorker from './importExcel.worker?worker'
 
@@ -19,7 +19,6 @@ type IBasePersonConfig = Pick<IPersonConfig, 'uid' | 'name' | 'department' | 'id
 export function useViewModel({ exportInputFileRef }: { exportInputFileRef: Ref<HTMLInputElement> }) {
     const { t } = useI18n()
     const baseUrl = import.meta.env.BASE_URL.replace('./', '/')
-    const toast = useToast()
     const worker: Worker | null = new ImportExcelWorker()
     const loading = inject(loadingKey)
     const personConfig = useStore().personConfig
@@ -66,28 +65,16 @@ export function useViewModel({ exportInputFileRef }: { exportInputFileRef: Ref<H
                     personConfig.resetPerson()
                     personConfig.addNotPersonList(e.data.data)
                     // 提示导入成功
-                    toast.open({
-                        message: t('error.importSuccess'),
-                        type: 'success',
-                        position: 'top-right',
-                    })
+                    notify.success(t('error.importSuccess'))
                     // 导入成功后清空file input
                     clearFileInput()
                 }
                 if (e.data.type === 'error') {
                     if (e.data.message === 'not right template') {
-                        toast.open({
-                            message: t('error.excelFileError'),
-                            type: 'error',
-                            position: 'top-right',
-                        })
+                        notify.error(t('error.excelFileError'))
                         return
                     }
-                    toast.open({
-                        message: e.data.message || t('error.importFail'),
-                        type: 'error',
-                        position: 'top-right',
-                    })
+                    notify.error(e.data.message || t('error.importFail'))
                     // toast.warning(e.data.message || '导入错误')
                 }
                 loading?.hide()
@@ -105,20 +92,9 @@ export function useViewModel({ exportInputFileRef }: { exportInputFileRef: Ref<H
     function downloadTemplate() {
     // 下载
         const templateFileName = i18n.global.t('data.xlsxName')
-        const fileUrl = `${baseUrl}${templateFileName}`
-        fetch(fileUrl)
-            .then(res => res.blob())
-            .then((blob) => {
-                const url = window.URL.createObjectURL(blob)
-                const a = document.createElement('a')
-                a.href = url
-                a.download = templateFileName
-                a.click()
-                toast.open({
-                    message: t('error.downloadSuccess'),
-                    type: 'success',
-                    position: 'top-right',
-                })
+        downloadRemoteFile(`${baseUrl}${templateFileName}`, templateFileName)
+            .then(() => {
+                notify.success(t('error.downloadSuccess'))
             })
     }
     // 导出数据

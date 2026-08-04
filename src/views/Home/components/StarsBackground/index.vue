@@ -1,8 +1,8 @@
 <script setup lang='ts'>
 import { useElementSize } from '@vueuse/core'
-import localforage from 'localforage'
 import Sparticles from 'sparticles'
 import { onMounted, onUnmounted, ref } from 'vue'
+import { getStoreItemUrl, imageDbStore } from '@/utils/localforage'
 
 const props = defineProps({
     homeBackground: {
@@ -13,9 +13,6 @@ const props = defineProps({
             url: '',
         }),
     },
-})
-const imageDbStore = localforage.createInstance({
-    name: 'imgStore',
 })
 const imgUrl = ref('')
 const starRef = ref()
@@ -35,21 +32,8 @@ function listenWindowSize() {
     })
 }
 
-async function getImageStoreItem(item: any): Promise<string> {
-    let image = ''
-    if (item.url === 'Storage') {
-        const key = item.id
-        const imageData = await imageDbStore.getItem(key) as any
-        image = URL.createObjectURL(imageData.data)
-    }
-    else {
-        image = item.url
-    }
-
-    return image
-}
 onMounted(() => {
-    getImageStoreItem(props.homeBackground).then((image) => {
+    getStoreItemUrl(imageDbStore, props.homeBackground).then((image) => {
         imgUrl.value = image
     })
     addSparticles(starRef.value, width.value, height.value)

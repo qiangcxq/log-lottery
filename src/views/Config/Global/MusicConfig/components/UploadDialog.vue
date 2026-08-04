@@ -1,66 +1,35 @@
 <script setup lang='ts'>
-import type { IFileData } from '@/components/FileUpload/type'
-import localforage from 'localforage'
 import { v4 as uuidv4 } from 'uuid'
-import { computed, ref, watch } from 'vue'
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useToast } from 'vue-toast-notification'
 import CustomDialog from '@/components/Dialog/index.vue'
 import FileUpload from '@/components/FileUpload/index.vue'
+import { useUploadDialog } from '@/hooks/useUploadDialog'
 import useStore from '@/store'
+import { audioDbStore, iterateStore } from '@/utils/localforage'
+import { notify } from '@/utils/toast'
 
 const { t } = useI18n()
-const toast = useToast()
 const limitType = ref('audio/*')
 const visible = defineModel('visible', {
     type: Boolean,
     required: true,
 })
 const globalConfig = useStore().globalConfig
-const audioDbStore = localforage.createInstance({
-    name: 'audioStore',
+const { uploadDialogRef, fileData: audioData, fileName, uploadFile } = useUploadDialog({
+    visible,
+    acceptType: /audio*/,
+    onInvalidType: () => notify.error(t('error.notAudioFile')),
 })
-const audioData = ref<IFileData | null>(null)
 
-const fileName = computed({
-    get() {
-        return audioData.value?.fileName || null
-    },
-    set(value) {
-        if (audioData.value && value) {
-            audioData.value.fileName = value
-        }
-    },
-})
-const uploadDialogRef = ref()
-
-async function uploadFile(fileData: IFileData | null) {
-    if (!fileData) {
-        audioData.value = null
-        return
-    }
-    const isAudio = /audio*/.test(fileData?.type || '')
-    if (!isAudio) {
-        toast.open({
-            message: t('error.notAudioFile'),
-            type: 'error',
-            position: 'top-right',
+function getAudioDbStore() {
+    iterateStore(audioDbStore, (value, key) => {
+        globalConfig.addMusic({
+            id: key,
+            name: value.fileName,
+            url: 'Storage',
         })
-        return
-    }
-    audioData.value = fileData
-}
-async function getAudioDbStore() {
-    const keys = await audioDbStore.keys()
-    if (keys.length > 0) {
-        audioDbStore.iterate((value: { fileName: string, data: Blob }, key: string) => {
-            globalConfig.addMusic({
-                id: key,
-                name: value.fileName,
-                url: 'Storage',
-            })
-        })
-    }
+    })
 }
 function submitUpload() {
     if (audioData.value) {
@@ -71,27 +40,14 @@ function submitUpload() {
             fileName,
         })
             .then(() => {
-                toast.open({
-                    message: t('error.uploadSuccess'),
-                    type: 'success',
-                    position: 'top-right',
-                })
+                notify.success(t('error.uploadSuccess'))
                 getAudioDbStore()
             })
             .catch(() => {
-                toast.open({
-                    message: t('error.uploadFail'),
-                    type: 'error',
-                    position: 'top-right',
-                })
+                notify.error(t('error.uploadFail'))
             })
     }
 }
-watch(visible, (newVal) => {
-    if (newVal) {
-        uploadDialogRef.value.showDialog()
-    }
-})
 </script>
 
 <template>

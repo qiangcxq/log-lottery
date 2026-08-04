@@ -7,19 +7,18 @@ import { PerspectiveCamera, Scene } from 'three'
 import { CSS3DObject, CSS3DRenderer } from 'three-css3d'
 import { TrackballControls } from 'three/examples/jsm/controls/TrackballControls.js'
 import { nextTick, onMounted, onUnmounted, ref } from 'vue'
-import { useToast } from 'vue-toast-notification'
 import enterAudio from '@/assets/audio/enter.wav'
 import { useElementPosition, useElementStyle } from '@/hooks/useElement'
 import i18n from '@/locales/i18n'
 import useStore from '@/store'
 import { selectCard } from '@/utils'
 import { rgba } from '@/utils/color'
+import { notify } from '@/utils/toast'
 import { LotteryStatus } from './type'
 import { confettiFire, createSphereVertices, createTableVertices, getRandomElements, initTableData } from './utils'
 
 const maxAudioLimit = 10
 export function useViewModel() {
-    const toast = useToast()
     // store里面存储的值
     const { personConfig, globalConfig, prizeConfig } = useStore()
     const {
@@ -345,24 +344,14 @@ export function useViewModel() {
         }
         // 验证是否已抽完全部奖项
         if (currentPrize.value.isUsed || !currentPrize.value) {
-            toast.open({
-                message: i18n.global.t('error.personIsAllDone'),
-                type: 'warning',
-                position: 'top-right',
-                duration: 10000,
-            })
+            notify.warning(i18n.global.t('error.personIsAllDone'), { duration: 10000 })
 
             return
         }
         personPool.value = currentPrize.value.isAll ? notThisPrizePersonList.value : notPersonList.value
         // 验证抽奖人数是否还够
         if (personPool.value.length < currentPrize.value.count - currentPrize.value.isUsedCount) {
-            toast.open({
-                message: i18n.global.t('error.personNotEnough'),
-                type: 'warning',
-                position: 'top-right',
-                duration: 10000,
-            })
+            notify.warning(i18n.global.t('error.personNotEnough'), { duration: 10000 })
 
             return
         }
@@ -389,13 +378,8 @@ export function useViewModel() {
             }
         })
 
-        toast.open({
-            // message: `现在抽取${currentPrize.value.name} ${leftover}人`,
-            message: i18n.global.t('error.startDraw', { count: currentPrize.value.name, leftover }),
-            type: 'default',
-            position: 'top-right',
-            duration: 8000,
-        })
+        // 现在抽取${currentPrize.value.name} ${leftover}人
+        notify.info(i18n.global.t('error.startDraw', { count: currentPrize.value.name, leftover }), { duration: 8000 })
         currentStatus.value = LotteryStatus.running
         rollBall(10, 3000)
         if (definiteTime.value) {

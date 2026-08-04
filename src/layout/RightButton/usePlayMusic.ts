@@ -1,15 +1,10 @@
-import type { IFileData } from '@/components/FileUpload/type'
 import type { IMusic } from '@/types/storeType'
-import localforage from 'localforage'
 import { storeToRefs } from 'pinia'
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import useStore from '@/store'
+import { audioDbStore, getStoreItemUrl } from '@/utils/localforage'
 
 export function usePlayMusic() {
-    const audioDbStore = localforage.createInstance({
-        name: 'audioStore',
-    })
-
     const globalConfig = useStore().globalConfig
     const { getMusicList: localMusicList, getCurrentMusic: currentMusic } = storeToRefs(globalConfig)
     const audio = ref(new Audio())
@@ -23,18 +18,10 @@ export function usePlayMusic() {
 
         //     return
         // }
-        let audioUrl = ''
         if (!item.url) {
             return
         }
-        if (item.url === 'Storage') {
-            const key = item.id
-            const audioData = await audioDbStore.getItem<IFileData>(key)
-            audioUrl = URL.createObjectURL(audioData?.data as Blob)
-        }
-        else {
-            audioUrl = item.url as string
-        }
+        const audioUrl = await getStoreItemUrl(audioDbStore, item)
         audio.value.pause()
         audio.value.src = audioUrl
         audio.value.play()
